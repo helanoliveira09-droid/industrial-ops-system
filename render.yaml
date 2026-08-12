@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: industrial-ops-system
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: ADMIN_KEY
+        sync: false
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: NODE_VERSION
+        value: 18.20.0

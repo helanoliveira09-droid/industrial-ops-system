@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Painel de Consulta - Operacoes Industrial</title>
+<link rel="stylesheet" href="/shared/styles.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div style="display:flex; align-items:center; gap:12px;">
+    <h1>Operacoes Industrial</h1>
+    <span class="badge consulta">CONSULTA</span>
+  </div>
+  <nav class="nav-links">
+    <a href="/admin/">Ir para painel administrativo &rarr;</a>
+  </nav>
+</header>
+
+<main>
+
+  <section class="card" style="margin-bottom:16px;">
+    <div class="grid grid-2">
+      <div>
+        <label>Selecione o projeto</label>
+        <select id="projectSelect" class="project-select" onchange="onProjectChange()"></select>
+      </div>
+      <div id="projectInfo" style="align-self:end; color:var(--text-muted); font-size:14px;"></div>
+    </div>
+  </section>
+
+  <div id="dashboardArea" style="display:none;">
+
+    <!-- KPIs -->
+    <section class="grid grid-4" style="margin-bottom:16px;">
+      <div class="card kpi blue"><div class="value" id="kpiOsAbertas">-</div><div class="label">OS Abertas</div></div>
+      <div class="card kpi green"><div class="value" id="kpiOsFechadas">-</div><div class="label">OS Fechadas</div></div>
+      <div class="card kpi purple"><div class="value" id="kpiOsTotal">-</div><div class="label">OS Total</div></div>
+      <div class="card kpi yellow"><div class="value" id="kpiSaldo">-</div><div class="label">Saldo (Ganhos - Gastos)</div></div>
+    </section>
+
+    <!-- Grafico de andamento geral -->
+    <section class="card" style="margin-bottom:16px;">
+      <h3>Andamento geral (Safra / Entressafra)</h3>
+      <canvas id="progressChart" height="90"></canvas>
+    </section>
+
+    <!-- Setores -->
+    <section class="card" style="margin-bottom:16px;">
+      <h3>Evolucao individual dos setores</h3>
+      <div id="sectorsList" class="grid grid-3"></div>
+    </section>
+
+    <div class="grid grid-2" style="margin-bottom:16px;">
+      <!-- Absenteismo -->
+      <section class="card">
+        <h3>Absenteismo</h3>
+        <div id="absenteeismList"></div>
+      </section>
+
+      <!-- OS recentes -->
+      <section class="card">
+        <h3>Ordens de servico recentes</h3>
+        <div id="osList"></div>
+      </section>
+    </div>
+
+    <div class="grid grid-2" style="margin-bottom:16px;">
+      <!-- Empresas terceirizadas -->
+      <section class="card">
+        <h3>Empresas terceirizadas</h3>
+        <div id="outsourcedList"></div>
+      </section>
+
+      <!-- Gastos -->
+      <section class="card">
+        <h3>Gastos de materiais e oleos</h3>
+        <div id="expensesSummary" style="margin-bottom:10px; font-weight:bold;"></div>
+        <div id="expensesList"></div>
+      </section>
+    </div>
+
+    <!-- Exportar relatorio -->
+    <section class="card" style="margin-bottom:16px;">
+      <div class="section-title">
+        <h3>Relatorio</h3>
+        <button class="btn btn-success" onclick="exportReport()">Exportar relatorio completo (Excel)</button>
+      </div>
+    </section>
+
+  </div>
+
+</main>
+
+<!-- MODAL: evolucao de setor (consulta apenas visualiza o grafico) -->
+<div class="modal-overlay" id="modalSectorEvolution">
+  <div class="modal">
+    <div class="modal-header"><h3 id="sectorEvolutionTitle">Evolucao do setor</h3><button class="close-btn" onclick="closeModal('modalSectorEvolution')">&times;</button></div>
+    <canvas id="sectorEvolutionChart" height="120"></canvas>
+  </div>
+</div>
+
+<!-- MODAL: evolucao de empresa terceirizada (consulta) -->
+<div class="modal-overlay" id="modalOutsourcedEvolution">
+  <div class="modal">
+    <div class="modal-header"><h3 id="outsourcedEvolutionTitle">Evolucao da empresa</h3><button class="close-btn" onclick="closeModal('modalOutsourcedEvolution')">&times;</button></div>
+    <canvas id="outsourcedEvolutionChart" height="120"></canvas>
+  </div>
+</div>
+
+<script src="/shared/api.js"></script>
+<script src="/consulta/consulta.js"></script>
+</body>
+</html>

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Painel Administrativo - Operacoes Industrial</title>
+<link rel="stylesheet" href="/shared/styles.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div style="display:flex; align-items:center; gap:12px;">
+    <h1>Operacoes Industrial</h1>
+    <span class="badge admin">ADMINISTRATIVO</span>
+  </div>
+  <nav class="nav-links">
+    <a href="/consulta/">Ir para painel de consulta &rarr;</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- Chave administrativa -->
+  <section class="card" style="margin-bottom:16px;">
+    <div class="section-title">
+      <h3>Chave administrativa</h3>
+    </div>
+    <div class="grid grid-3">
+      <div>
+        <label>Chave (ADMIN_KEY do servidor)</label>
+        <input id="adminKeyInput" type="password" placeholder="Digite a chave administrativa" />
+      </div>
+      <div style="display:flex; align-items:flex-end;">
+        <button class="btn btn-primary" onclick="saveAdminKey()">Salvar chave</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Selecao / criacao de projeto -->
+  <section class="card" style="margin-bottom:16px;">
+    <div class="section-title">
+      <h3>Projeto</h3>
+      <button class="btn btn-primary" onclick="openModal('modalNewProject')">+ Novo projeto</button>
+    </div>
+    <div class="grid grid-2">
+      <div>
+        <label>Selecione o projeto</label>
+        <select id="projectSelect" class="project-select" onchange="onProjectChange()"></select>
+      </div>
+      <div id="projectInfo" style="align-self:end; color:var(--text-muted); font-size:14px;"></div>
+    </div>
+  </section>
+
+  <div id="dashboardArea" style="display:none;">
+
+    <!-- KPIs -->
+    <section class="grid grid-4" style="margin-bottom:16px;">
+      <div class="card kpi blue"><div class="value" id="kpiOsAbertas">-</div><div class="label">OS Abertas</div></div>
+      <div class="card kpi green"><div class="value" id="kpiOsFechadas">-</div><div class="label">OS Fechadas</div></div>
+      <div class="card kpi purple"><div class="value" id="kpiOsTotal">-</div><div class="label">OS Total</div></div>
+      <div class="card kpi yellow"><div class="value" id="kpiSaldo">-</div><div class="label">Saldo (Ganhos - Gastos)</div></div>
+    </section>
+
+    <!-- Grafico de andamento geral -->
+    <section class="card" style="margin-bottom:16px;">
+      <div class="section-title">
+        <h3>Andamento geral (Safra / Entressafra)</h3>
+        <button class="btn btn-primary" onclick="openModal('modalProgress')">+ Registrar andamento</button>
+      </div>
+      <canvas id="progressChart" height="90"></canvas>
+    </section>
+
+    <!-- Setores -->
+    <section class="card" style="margin-bottom:16px;">
+      <div class="section-title">
+        <h3>Setores</h3>
+        <button class="btn btn-primary" onclick="openModal('modalNewSector')">+ Adicionar setor</button>
+      </div>
+      <div id="sectorsList" class="grid grid-3"></div>
+    </section>
+
+    <!-- Botoes dos modais de gestao -->
+    <section class="grid grid-4" style="margin-bottom:16px;">
+      <button class="btn btn-secondary" onclick="openModal('modalAbsenteeism')">Absenteismo</button>
+      <button class="btn btn-secondary" onclick="openModal('modalOS')">Ordens de servico (OS)</button>
+      <button class="btn btn-secondary" onclick="openModal('modalOutsourced')">Empresas terceirizadas</button>
+      <button class="btn btn-secondary" onclick="openModal('modalExpenses')">Gastos (materiais/oleos)</button>
+    </section>
+
+    <!-- Exportar relatorio -->
+    <section class="card" style="margin-bottom:16px;">
+      <div class="section-title">
+        <h3>Relatorio</h3>
+        <button class="btn btn-success" onclick="exportReport()">Exportar relatorio completo (Excel)</button>
+      </div>
+      <p style="color:var(--text-muted); font-size:14px;">Gera uma planilha com todas as informacoes do projeto: setores, andamento, absenteismo, OS, terceirizadas e gastos.</p>
+    </section>
+
+  </div>
+
+</main>
+
+<!-- MODAL: novo projeto -->
+<div class="modal-overlay" id="modalNewProject">
+  <div class="modal">
+    <div class="modal-header"><h3>Novo projeto</h3><button class="close-btn" onclick="closeModal('modalNewProject')">&times;</button></div>
+    <label>Nome do projeto</label>
+    <input id="npName" />
+    <label>Descricao</label>
+    <textarea id="npDescription" rows="2"></textarea>
+    <label>Local</label>
+    <input id="npLocation" />
+    <label>Responsavel</label>
+    <input id="npResponsible" />
+    <button class="btn btn-primary" onclick="createProject()">Criar projeto</button>
+  </div>
+</div>
+
+<!-- MODAL: novo setor -->
+<div class="modal-overlay" id="modalNewSector">
+  <div class="modal">
+    <div class="modal-header"><h3>Adicionar setor</h3><button class="close-btn" onclick="closeModal('modalNewSector')">&times;</button></div>
+    <label>Nome do setor</label>
+    <input id="nsName" />
+    <label>Responsavel</label>
+    <input id="nsResponsible" />
+    <label>Evolucao inicial (%)</label>
+    <input id="nsEvolution" type="number" min="0" max="100" value="0" />
+    <button class="btn btn-primary" onclick="createSector()">Adicionar setor</button>
+  </div>
+</div>
+
+<!-- MODAL: evolucao de setor -->
+<div class="modal-overlay" id="modalSectorEvolution">
+  <div class="modal">
+    <div class="modal-header"><h3 id="sectorEvolutionTitle">Evolucao do setor</h3><button class="close-btn" onclick="closeModal('modalSectorEvolution')">&times;</button></div>
+    <canvas id="sectorEvolutionChart" height="120"></canvas>
+    <hr style="border-color:var(--border); margin:16px 0;" />
+    <label>Novo percentual (%)</label>
+    <input id="seNewPercentage" type="number" min="0" max="100" />
+    <label>Observacao</label>
+    <input id="seNewNote" />
+    <button class="btn btn-primary" onclick="addSectorEvolution()">Registrar evolucao</button>
+  </div>
+</div>
+
+<!-- MODAL: andamento geral -->
+<div class="modal-overlay" id="modalProgress">
+  <div class="modal">
+    <div class="modal-header"><h3>Registrar andamento geral</h3><button class="close-btn" onclick="closeModal('modalProgress')">&times;</button></div>
+    <label>Tipo</label>
+    <select id="pgType">
+      <option value="Safra">Safra</option>
+      <option value="Entressafra">Entressafra</option>
+    </select>
+    <label>Percentual de andamento (%)</label>
+    <input id="pgPercentage" type="number" min="0" max="100" />
+    <label>Data</label>
+    <input id="pgDate" type="date" />
+    <label>Observacao</label>
+    <input id="pgNote" />
+    <button class="btn btn-primary" onclick="createProgress()">Registrar</button>
+    <hr style="border-color:var(--border); margin:16px 0;" />
+    <div id="progressHistoryList"></div>
+  </div>
+</div>
+
+<!-- MODAL: absenteismo -->
+<div class="modal-overlay" id="modalAbsenteeism">
+  <div class="modal">
+    <div class="modal-header"><h3>Absenteismo</h3><button class="close-btn" onclick="closeModal('modalAbsenteeism')">&times;</button></div>
+    <label>Setor (opcional)</label>
+    <select id="abSector"><option value="">Geral / nao especificado</option></select>
+    <label>Data</label>
+    <input id="abDate" type="date" />
+    <label>Total de funcionarios</label>
+    <input id="abTotal" type="number" min="0" />
+    <label>Ausentes</label>
+    <input id="abAbsent" type="number" min="0" />
+    <label>Motivo</label>
+    <input id="abReason" />
+    <button class="btn btn-primary" onclick="createAbsenteeism()">Registrar</button>
+    <hr style="border-color:var(--border); margin:16px 0;" />
+    <div id="absenteeismList"></div>
+  </div>
+</div>
+
+<!-- MODAL: OS -->
+<div class="modal-overlay" id="modalOS">
+  <div class="modal">
+    <div class="modal-header"><h3>Ordens de servico (OS)</h3><button class="close-btn" onclick="closeModal('modalOS')">&times;</button></div>
+    <label>Numero da OS</label>
+    <input id="osNumber" />
+    <label>Setor (opcional)</label>
+    <select id="osSector"><option value="">Nao especificado</option></select>
+    <label>Descricao</label>
+    <textarea id="osDescription" rows="2"></textarea>
+    <button class="btn btn-primary" onclick="createOS()">Abrir OS</button>
+    <hr style="border-color:var(--border); margin:16px 0;" />
+    <div id="osList"></div>
+  </div>
+</div>
+
+<!-- MODAL: empresas terceirizadas -->
+<div class="modal-overlay" id="modalOutsourced">
+  <div class="modal">
+    <div class="modal-header"><h3>Empresas terceirizadas</h3><button class="close-btn" onclick="closeModal('modalOutsourced')">&times;</button></div>
+    <label>Nome da empresa</label>
+    <input id="ocName" />
+    <label>Servico prestado</label>
+    <input id="ocService" />
+    <label>Contato</label>
+    <input id="ocContact" />
+    <label>Evolucao inicial (%)</label>
+    <input id="ocEvolution" type="number" min="0" max="100" value="0" />
+    <button class="btn btn-primary" onclick="createOutsourced()">Adicionar empresa</button>
+    <hr style="border-color:var(--border); margin:16px 0;" />
+    <div id="outsourcedList"></div>
+  </div>
+</div>
+
+<!-- MODAL: evolucao de empresa terceirizada -->
+<div class="modal-overlay" id="modalOutsourcedEvolution">
+  <div class="modal">
+    <div class="modal-header"><h3 id="outsourcedEvolutionTitle">Evolucao da empresa</h3><button class="close-btn" onclick="closeModal('modalOutsourcedEvolution')">&times;</button></div>
+    <canvas id="outsourcedEvolutionChart" height="120"></canvas>
+    <hr style="border-color:var(--border); margin:16px 0;" />
+    <label>Novo percentual (%)</label>
+    <input id="oeNewPercentage" type="number" min="0" max="100" />
+    <label>Observacao</label>
+    <input id="oeNewNote" />
+    <button class="btn btn-primary" onclick="addOutsourcedEvolution()">Registrar evolucao</button>
+  </div>
+</div>
+
+<!-- MODAL: gastos -->
+<div class="modal-overlay" id="modalExpenses">
+  <div class="modal">
+    <div class="modal-header"><h3>Gastos de materiais e oleos</h3><button class="close-btn" onclick="closeModal('modalExpenses')">&times;</button></div>
+    <label>Categoria</label>
+    <select id="exCategory">
+      <option value="material">Material</option>
+      <option value="oleo">Oleo</option>
+    </select>
+    <label>Descricao</label>
+    <input id="exDescription" />
+    <div class="grid grid-2">
+      <div>
+        <label>Quantidade</label>
+        <input id="exQuantity" type="number" min="0" step="0.01" />
+      </div>
+      <div>
+        <label>Unidade</label>
+        <input id="exUnit" placeholder="L, kg, un..." />
+      </div>
+    </div>
+    <label>Valor unitario (R$)</label>
+    <input id="exUnitValue" type="number" min="0" step="0.01" />
+    <label>Tipo de lancamento</label>
+    <select id="exKind">
+      <option value="gasto">Gasto (saida de dinheiro)</option>
+      <option value="ganho">Ganho (economia / entrada)</option>
+    </select>
+    <label>Observacao</label>
+    <input id="exNote" />
+    <button class="btn btn-primary" onclick="createExpense()">Registrar lancamento</button>
+    <hr style="border-color:var(--border); margin:16px 0;" />
+    <div id="expensesSummary" style="margin-bottom:10px; font-weight:bold;"></div>
+    <div id="expensesList"></div>
+  </div>
+</div>
+
+<script src="/shared/api.js"></script>
+<script src="/admin/admin.js"></script>
+</body>
+</html>
